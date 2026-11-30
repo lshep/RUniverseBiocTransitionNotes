@@ -1,0 +1,42 @@
+git clone git@git.bioconductor.org:packages/BiocStyle
+
+docker pull ghcr.io/r-universe-org/build-source:latest
+
+docker run --name runiverse_dev -it \
+    -v "$PWD":/work \
+    -w /work \
+    --entrypoint bash \
+    ghcr.io/r-universe-org/build-source:latest
+
+
+# start R 
+
+buildtools::install_sysdeps("/work")
+buildtools::install_dependencies("/work")
+q(save="no")
+
+
+Rscript -e 'buildtools::check_for_archived_deps("/work")'
+
+echo "buildtools::replace_rmarkdown_engine()" > /tmp/vignettehack.R
+
+
+R_TEXI2DVICMD=emulation PDFLATEX=pdftinytex R_TESTS="/tmp/vignettehack.R" timeout -v 3000 R --no-init-file CMD build /work --no-manual
+
+
+mkdir -p /tmp/biocstyle-check && cd /tmp/biocstyle-check
+touch github_output.txt
+
+R_ENVIRON_USER="$PWD/check.Renviron" \
+GITHUB_OUTPUT="$PWD/github_output.txt" \
+Rscript /tmp/getdeps.R /work/BiocStyle_2.43.0.tar.gz
+
+mkdir -p mylib
+
+R CMD INSTALL --library=mylib /work/BiocStyle_2.43.0.tar.gz > install.log 2>&1
+
+R_CHECK_ENVIRON="$PWD/check.Renviron" \
+R CMD check /work/BiocStyle_2.43.0.tar.gz \
+    --library=mylib \
+    --install=check:install.log \
+    --no-manual --no-vignettes
