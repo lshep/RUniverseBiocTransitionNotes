@@ -1,0 +1,100 @@
+## General Public
+
+- should not be able to push or force push to any branch
+
+## Write Access
+
+- should not be able to push to RELEASE_3_23
+- should be able to push to RELEASE_3_24 and devel
+- should not be able to force push to RELEASE_3_24 and devel
+- should be able to create a branch
+- should not be able to create a branch starting with RELEASE_
+- should not be able to delete any branch
+ 
+- ?? should not be able to initialize actions or workflows ??
+- ?? are they able to change the default branch ?? 
+
+## Admin Access
+
+- should be able to do everything except should not be able to push changes to
+  frozen releases
+
+
+
+## Configuration question
+
+-  This list is 'core team' that has write access over all packages
+
+mtmorgan@fhcrc.org
+hpages@fhcrc.org
+l.shepherd
+LiNk-NY
+stvjc
+jennifer.wokaty
+jaganmn
+
+- This list is 'bioconductor_writers' that had write access over subset of packages 109 packages 
+
+jmacdon
+khansen
+m.smith
+whuber
+m.lawrence
+
+
+> df[which(df$usernames == "@bioconductor_writers"),"pkg"]
+  [1] "BiocParallel"                "Biobase"                    
+  [3] "DynDoc"                      "annotate"                   
+  [5] "geneplotter"                 "graph"                      
+  [7] "makecdfenv"                  "daMA"                       
+  [9] "gpls"                        "MeasurementError.cor"       
+ [11] "factDesign"                  "ecolitk"                    
+ [13] "pickgene"                    "Biostrings"                 
+ [15] "Icens"                       "altcdfenvs"                 
+ [17] "arrayQuality"                "goTools"                    
+ [19] "GOstats"                     "GraphAT"                    
+ [21] "MVCClass"                    "bioDist"                    
+ [23] "CoCiteStats"                 "apComplex"                  
+ [25] "hypergraph"                  "Category"                   
+ [27] "clusterStab"                 "biocViews"                  
+ [29] "affycoretools"               "copa"                       
+ [31] "BSgenome"                    "aroma.light"                
+ [33] "BioMVCClass"                 "AnnotationDbi"              
+ [35] "ACME"                        "GSEABase"                   
+ [37] "biocGraph"                   "Rsamtools"                  
+ [39] "randPack"                    "weaver"                     
+ [41] "BiocGenerics"                "maskBAD"                    
+ [43] "AnnotationForge"             "KEGGREST"                   
+ [45] "SplicingGraphs"              "XVector"                    
+ [47] "GenomicAlignments"           "GenomeInfoDb"               
+ [49] "BiocCheck"                   "S4Vectors"                  
+ [51] "Rhtslib"                     "SummarizedExperiment"       
+ [53] "SummarizedExperiment"        "AnnotationHubData"          
+ [55] "ExperimentHubData"           "HDF5Array"                  
+ [57] "DelayedArray"                "BiocVersion"                
+ [59] "ALL"                         "AmpAffyExample"             
+ [61] "colonCA"                     "ecoliLeucine"               
+ [63] "fibroEset"                   "HEEBOdata"                  
+ [65] "hgu2beta7"                   "kidpack"                    
+ [67] "MEEBOdata"                   "SNAData"                    
+ [69] "SpikeIn"                     "SpikeInSubset"              
+ [71] "yeastCC"                     "maqcExpression4plex"        
+ [73] "hapmap100khind"              "hapmap500knsp"              
+ [75] "hapmap500ksty"               "XhybCasneuf"                
+ [77] "tinesath1cdf"                "tinesath1probe"             
+ [79] "hapmapsnp5"                  "hapmapsnp6"                 
+ [81] "EatonEtAlChIPseq"            "yeastNagalakshmi"           
+ [83] "bladderbatch"                "TCGAMethylation450k"        
+ [85] "ffpeExampleData"             "pasillaBamSubset"           
+ [87] "TBX20BamSubset"              "pd.atdschip.tiling"         
+ [89] "leukemiasEset"               "DeSousa2013"                
+ [91] "RNAseqData.HNRNPC.bam.chr14" "IlluminaDataTestFiles"      
+ [93] "healthyFlowData"             "bcellViper"                 
+ [95] "COPDSexualDimorphism.data"   "MUGAExampleData"            
+ [97] "RnBeads.mm9"                 "RnBeads.rn5"                
+ [99] "SNPhoodData"                 "annotation"                 
+[101] "arrays"                      "generegulation"             
+[103] "highthroughputassays"        "liftOver"                   
+[105] "variants"                    "test-package"               
+[107] "testbiocpackage1234"         "BiocIO"                     
+[109] "BSgenomeForge"              
