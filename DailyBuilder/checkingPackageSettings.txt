@@ -20,8 +20,28 @@
   frozen releases
 
 
+##########################################################################################
 
-## Configuration question
+## Bioconductor-Source Current Members
+
+## Owners:
+   Assumingly have admin access on all repos
+	Alex
+	Andres
+	Marcel
+	Lori
+	
+## Outside Collaborations
+   Currently have access to ALL repos! This was not set up right and should change asap!:
+   	Charlotte Soneson
+	Michael Stadler
+	Vince
+
+ 
+#############################################################################################
+
+
+## Gitolite Package Access Configuration question:
 
 -  This list is 'core team' that has write access over all packages
 
