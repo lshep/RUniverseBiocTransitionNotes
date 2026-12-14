@@ -32,7 +32,7 @@
 	Lori
 	
 ## Outside Collaborations
-   Currently have access to ALL repos! This was not set up right and should change asap!:
+   Shows access to all repos but most are read state, only write to specific repos:
    	Charlotte Soneson
 	Michael Stadler
 	Vince
