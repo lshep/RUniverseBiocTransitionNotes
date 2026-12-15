@@ -1,0 +1,43 @@
+
+All reviewers:
+
+seandavi: Sean Davis: seandavi@gmail.com
+omsai: Pariksheet Nanda: pan79@pitt.edu
+DarioS: Dario Strbenac: dario.strbenac@sydney.edu.au
+lwaldron:  Levi Waldron: lwaldron.research@gmail.com
+PeteHaitch: Peter Hickey: peter.hickey@gmail.com
+jwokaty: Andres Wokaty: andres.wokaty@sph.cuny.edu
+LiNk-NY: Marcel Ramos Perez: marcel.ramos@sph.cuny.edu
+vjcitn: Vince Carey: stvjc@channing.harvard.edu
+jianhong: Jianhong Ou: jou@morgridge.org
+stemangiola: Stefano Mangiola: stefano.mangiola@adelaide.edu.au
+hpages:  Herve Pages: hpages.on.github@gmail.com
+Bisaloo: Hugo Gruson: hugo.gruson@embl.de
+mireia-bioinfo: Mireia Ramos-Rodriguez: mireia.ramos@upf.edu
+HelenaLC: Helena Crowell: helena@crowell.eu
+lshep: Lori Kern: shepherd.bioc@gmail.com
+js2264: Jacques Serizay: jacquesserizay@gmail.com
+jtlandis: Justin Landis: justin_landis@med.unc.edu
+gabrieletome: Gatriele Tome: tome.gabriele@gmail.com
+jameseapen: James Eapen: james.eapen@vai.org
+cvanderaa: Christophe Vanderaa: vanderaa.christophe@gmail.com
+almeidasilvaf: Fabricio Almeida-Silva: fabricio_almeidasilva@hotmail.com
+hyu-kim: Hyu Kim: hskim0000@gmail.com
+billila: Ilaria Billato: ilaria.billato@unipd.it
+Nalin21478: Nalin Arora: naa4050@med.cornell.edu
+NajlaAbassi: Najla Abassi: abassi.nejla96@gmail.com
+
+
+
+Excluded Reviewers
+PeteHaitch,vjcitn,hpages,lshep,cvanderaa,lwaldron,omsai,NajlaAbassi,seandavi
+
+Pete: long term
+Vince: Not active
+Herve: Not active, ad hoc assignments
+Lshep: admin
+Chris: started new job out indef.
+Levi: will take whats interesting
+omsai: temp to catch up, restore mid oct
+NajlaAbassi: pause until end of year for phD thesis
+seandavi: ad hoc
