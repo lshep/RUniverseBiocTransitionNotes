@@ -42,10 +42,42 @@ GitHub API limits
       exponential backoff.
     A newly created repository costs roughly 8 API calls (~6 of them writes).
 
-Authentication (first one found is used)
-    BIOC_TOKEN, GITHUB_TOKEN, GH_TOKEN, or the output of `gh auth token`.
-    The account needs permission to create repositories in the organization
-    and admin rights on them (to rename the branch and set protection).
+Authentication
+    The token is read from the environment. The first of these that is set
+    is used:
+
+        1. BIOC_TOKEN      (same name as PackageSettings.py)
+        2. GITHUB_TOKEN
+        3. GH_TOKEN
+        4. otherwise the output of `gh auth token` (current gh login)
+
+    Set it before running:
+
+        export BIOC_TOKEN="github_pat_XXXXXXXXXXXXXXXX"
+
+    At startup the script prints the account and where the token came from,
+    e.g. "Authenticated as lshep (token from BIOC_TOKEN)".
+
+    CAUTION: submit_annotation_packages.py uses a GITHUB_TOKEN that only has
+    access to lshep/annotation_pkg_evaluation. If that is still exported and
+    BIOC_TOKEN is not, it will be picked up here and repository creation
+    will fail. Set BIOC_TOKEN or `unset GITHUB_TOKEN` first.
+
+    Token permissions:
+
+      Fine-grained token
+        Resource owner:     bioconductor-source (the organization)
+        Repository access:  All repositories (the repositories do not exist
+                            yet, so "Only select repositories" will not work)
+        Repository permissions:
+          Administration:   Read and write  (create repo, rename branch,
+                                             branch protection, topics)
+          Contents:         Read and write  (README.md / pkg_info.json commit)
+          Metadata:         Read-only
+
+      Classic token
+        Scope "repo", from an account allowed to create repositories in
+        bioconductor-source.
 
 Examples
     # Only build/refresh the JSON state file
@@ -763,8 +795,10 @@ def main():
     token, token_source = find_token()
     if not token:
         print(
-            "ERROR: no GitHub token. Set BIOC_TOKEN or GITHUB_TOKEN, "
-            "or log in with `gh auth login`.",
+            "ERROR: no GitHub token. Set one before running, e.g.\n"
+            '  export BIOC_TOKEN="github_pat_..."\n'
+            "or log in with `gh auth login`. See the script header for "
+            "the permissions the token needs.",
             file=sys.stderr,
         )
         sys.exit(1)
