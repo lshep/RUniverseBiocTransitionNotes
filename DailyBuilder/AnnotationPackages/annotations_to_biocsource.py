@@ -619,10 +619,6 @@ class AlreadyExists(Exception):
 def step_create(client, package):
     data = {
         "name": package["package"],
-        "description": (
-            f"Placeholder for the legacy Bioconductor annotation package "
-            f"{package['package']} (source not included)"
-        ),
         "homepage": landing_page(package),
         "visibility": "public",
         # auto_init gives the repository an initial branch that we then
