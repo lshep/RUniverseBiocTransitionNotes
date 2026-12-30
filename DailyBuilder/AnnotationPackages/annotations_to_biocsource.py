@@ -200,10 +200,9 @@ def parse_views(text):
 
         package_match = re.search(r"^Package:\s*(.+)$", record, re.MULTILINE)
         version_match = re.search(r"^Version:\s*(.+)$", record, re.MULTILINE)
-        source_match = re.search(
-            r"^source\.ver:\s*(.+)$", record, re.MULTILINE
-        )
-
+        source_match = re.search(r"^source\.ver:\s*(.+)$", record, re.MULTILINE)
+        maintainer_match = re.search(r"^Maintainer:\s*(.+)$", record, re.MULTILINE)
+        
         if not package_match:
             continue
 
@@ -220,11 +219,18 @@ def parse_views(text):
                 f"{package_match.group(1).strip()}"
             )
             continue
+        
+        if not maintainer_match:
+            print(
+                f"WARNING: No Maintainer found for "
+                f"{package_match.group(1).strip()}"
+            )
+            continue
 
         package = package_match.group(1).strip()
         version = version_match.group(1).strip()
         source_ver = source_match.group(1).strip()
-
+        
         filename = os.path.basename(source_ver)
 
         if not filename.endswith(".tar.gz"):
@@ -236,10 +242,13 @@ def parse_views(text):
 
         package_url = PACKAGE_BASE_URL.rstrip("/") + "/" + source_ver
 
+        maintainer = maintainer_match.group(1).strip()
+        
         packages.append(
             {
                 "package": package,
                 "version": version,
+                "maintainer": maintainer,
                 "source_ver": source_ver,
                 "filename": filename,
                 "url": package_url,
@@ -545,9 +554,7 @@ BiocManager::install("{name}")
   [`VIEWS`]({VIEWS_URL}) file when this repository was created.
 
 This repository reserves the name *{name}* in the `{ORG}` organization. Its
-contents may be replaced by the package source in the future. For questions
-about the package, please use the
-[Bioconductor support site](https://support.bioconductor.org).
+contents may be replaced by the package source in the future.
 """
 
 
