@@ -580,11 +580,10 @@ BiocManager::install("{name}")
 - `README.md`: this file.
 - `pkg_info.json`: the package name, version, maintainer and tarball
   location, recorded
-  from the Bioconductor devel annotation
-  [`VIEWS`]({VIEWS_URL}) file when this repository was created.
+  from the Bioconductor devel annotation VIEWS file when this repository was created.
 
 This repository reserves the name *{name}* in the `{ORG}` organization. Its
-contents may be replaced by the package source in the future.
+contents may be replaced by updated information or the package source in the future.
 """
 
 
