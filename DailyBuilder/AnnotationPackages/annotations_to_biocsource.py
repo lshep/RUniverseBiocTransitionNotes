@@ -246,8 +246,8 @@ def parse_views(text):
             continue
 
         if not maintainer:
-            print(f"WARNING: No Maintainer found for {package}")
-            continue
+            # Keep the package; pkg_info.json gets "maintainer": null.
+            print(f"WARNING: No Maintainer found for {package}; using null")
 
         filename = os.path.basename(source_ver)
 
