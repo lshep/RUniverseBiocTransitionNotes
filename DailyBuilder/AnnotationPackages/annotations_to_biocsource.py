@@ -31,6 +31,13 @@ Progress is recorded in biocsource_progress.json. A repository that this
 script created but could not finish (network error, interruption, ...) is
 resumed on the next run; everything else that exists is skipped.
 
+Errors
+    Only problems at start-up stop the script: VIEWS cannot be downloaded,
+    the state file does not match, no token, or authentication fails.
+    Any error while handling a package (API error, network failure,
+    unexpected exception) is written to biocsource_failures.txt and the
+    script continues with the next package; re-run to retry the failures.
+
 GitHub API limits
     * Primary limit (5,000 requests/hour): the remaining quota is checked from
       the response headers before every request; when it falls below
@@ -103,6 +110,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from http.client import HTTPException
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
@@ -187,9 +195,32 @@ def download_views():
         )
 
 
+def dcf_field(record, name):
+    """
+    Return the value of a field in a DCF record (the VIEWS format), or None.
+
+    A value may continue on following lines that start with whitespace, e.g.
+
+        Maintainer: Bioconductor Package Maintainer
+                <maintainer@bioconductor.org>
+
+    Continuation lines are joined and internal whitespace collapsed to
+    single spaces.
+    """
+    match = re.search(
+        rf"^{re.escape(name)}:[ \t]*(.*(?:\n[ \t]+.*)*)",
+        record,
+        re.MULTILINE,
+    )
+    if not match:
+        return None
+    value = " ".join(match.group(1).split())
+    return value or None
+
+
 def parse_views(text):
     """
-    Parse Package, Version, and source.ver entries from VIEWS.
+    Parse Package, Version, Maintainer and source.ver entries from VIEWS.
 
     VIEWS consists of records separated by blank lines.
     """
@@ -198,39 +229,26 @@ def parse_views(text):
 
     for record in re.split(r"\n\s*\n", text):
 
-        package_match = re.search(r"^Package:\s*(.+)$", record, re.MULTILINE)
-        version_match = re.search(r"^Version:\s*(.+)$", record, re.MULTILINE)
-        source_match = re.search(r"^source\.ver:\s*(.+)$", record, re.MULTILINE)
-        maintainer_match = re.search(r"^Maintainer:\s*(.+)$", record, re.MULTILINE)
-        
-        if not package_match:
+        package = dcf_field(record, "Package")
+        version = dcf_field(record, "Version")
+        source_ver = dcf_field(record, "source.ver")
+        maintainer = dcf_field(record, "Maintainer")
+
+        if not package:
             continue
 
-        if not version_match:
-            print(
-                f"WARNING: No Version found for "
-                f"{package_match.group(1).strip()}"
-            )
+        if not version:
+            print(f"WARNING: No Version found for {package}")
             continue
 
-        if not source_match:
-            print(
-                f"WARNING: No source.ver found for "
-                f"{package_match.group(1).strip()}"
-            )
-            continue
-        
-        if not maintainer_match:
-            print(
-                f"WARNING: No Maintainer found for "
-                f"{package_match.group(1).strip()}"
-            )
+        if not source_ver:
+            print(f"WARNING: No source.ver found for {package}")
             continue
 
-        package = package_match.group(1).strip()
-        version = version_match.group(1).strip()
-        source_ver = source_match.group(1).strip()
-        
+        if not maintainer:
+            print(f"WARNING: No Maintainer found for {package}")
+            continue
+
         filename = os.path.basename(source_ver)
 
         if not filename.endswith(".tar.gz"):
@@ -242,8 +260,6 @@ def parse_views(text):
 
         package_url = PACKAGE_BASE_URL.rstrip("/") + "/" + source_ver
 
-        maintainer = maintainer_match.group(1).strip()
-        
         packages.append(
             {
                 "package": package,
@@ -413,11 +429,17 @@ class GitHubClient:
 
     # -- request ----------------------------------------------------------
 
-    def request(self, method, path, params=None, data=None):
+    def request(self, method, path, params=None, data=None, idempotent=True):
         """
         Make a GitHub API request with rate-limit and retry handling.
         Returns the decoded JSON body (or None for an empty body).
         Raises GitHubAPIError (with .status) for non-retryable failures.
+
+        Rate-limit responses are always retried (GitHub rejected the request).
+        Server errors and network failures are retried only when
+        idempotent=True: for a request such as repository creation the
+        request may have succeeded even though no response arrived, and
+        repeating it would fail with "already exists".
         """
 
         if params:
@@ -471,7 +493,7 @@ class GitHubClient:
                         or retry_after
                         or "rate limit" in response_body.lower()
                     ):
-                        if retry_after:
+                        if retry_after and retry_after.isdigit():
                             wait_seconds = int(retry_after) + 1
                         else:
                             wait_seconds = min(900, 60 * (2 ** (attempt - 1)))
@@ -484,7 +506,7 @@ class GitHubClient:
 
                     # Otherwise a genuine permission problem: do not retry.
 
-                if exc.code in (500, 502, 503, 504):
+                if exc.code in (500, 502, 503, 504) and idempotent:
                     wait_seconds = min(300, 10 * (2 ** (attempt - 1)))
                     print(
                         f"\nGitHub returned HTTP {exc.code}. "
@@ -499,9 +521,16 @@ class GitHubClient:
                     status=exc.code,
                 )
 
-            except URLError as exc:
+            except (OSError, HTTPException, ValueError) as exc:
+                # URLError, timeouts, connection resets, truncated or
+                # undecodable responses. (HTTPError is handled above.)
+                if not idempotent:
+                    raise GitHubAPIError(
+                        f"{method} {path} -> no usable response: {exc!r}",
+                        status=None,
+                    ) from exc
                 wait_seconds = min(300, 10 * (2 ** (attempt - 1)))
-                print(f"\nNetwork error: {exc}. Retrying in {wait_seconds}s.")
+                print(f"\nNetwork error: {exc!r}. Retrying in {wait_seconds}s.")
                 time.sleep(wait_seconds)
 
         raise GitHubAPIError(
@@ -549,7 +578,8 @@ BiocManager::install("{name}")
 ## Contents of this repository
 
 - `README.md`: this file.
-- `pkg_info.json`: the package name, version and tarball location, recorded
+- `pkg_info.json`: the package name, version, maintainer and tarball
+  location, recorded
   from the Bioconductor devel annotation
   [`VIEWS`]({VIEWS_URL}) file when this repository was created.
 
@@ -600,10 +630,20 @@ def step_create(client, package):
         "auto_init": True,
     }
     try:
-        return client.request("POST", f"/orgs/{ORG}/repos", data=data)
+        return client.request(
+            "POST", f"/orgs/{ORG}/repos", data=data, idempotent=False
+        )
     except GitHubAPIError as exc:
         if exc.status == 422 and "already exists" in str(exc):
             raise AlreadyExists() from exc
+        if exc.status is None or exc.status >= 500:
+            raise GitHubAPIError(
+                f"{exc}\n    The repository may or may not have been "
+                f"created. Check https://github.com/{ORG}/{package['package']}"
+                f": if it exists it will be skipped on the next run, so "
+                f"delete it first if it is only an empty stub.",
+                status=exc.status,
+            ) from exc
         raise
 
 
@@ -774,6 +814,13 @@ def load_progress(path):
     return {"org": ORG, "repos": {}}
 
 
+def describe(exc):
+    """Message for the failure log; unexpected errors include their type."""
+    if isinstance(exc, GitHubAPIError):
+        return str(exc)
+    return f"unexpected {type(exc).__name__}: {exc}"
+
+
 def record_failure(name, message):
     line = f"{utc_now()}  {name}: {message}"
     print(f"  FAILED: {message}")
@@ -811,7 +858,11 @@ def main():
         sys.exit(1)
 
     client = GitHubClient(token, args.min_remaining, args.write_interval)
-    user = client.request("GET", "/user")
+    try:
+        user = client.request("GET", "/user")
+    except GitHubAPIError as exc:
+        print(f"ERROR: GitHub authentication failed: {exc}", file=sys.stderr)
+        sys.exit(1)
     print(f"Authenticated as {user['login']} (token from {token_source}).")
     print(
         f"Rate limit: {client.remaining} requests remaining in this window."
@@ -865,16 +916,16 @@ def main():
                     entry["status"] = "complete"
                     save()
                     counts["resumed"] += 1
-                except GitHubAPIError as exc:
-                    record_failure(name, str(exc))
+                except Exception as exc:
+                    record_failure(name, describe(exc))
                     counts["failed"] += 1
                 continue
 
             # Never created by this script: existing repos are left alone.
             try:
                 exists = repo_exists(client, name)
-            except GitHubAPIError as exc:
-                record_failure(name, f"existence check failed: {exc}")
+            except Exception as exc:
+                record_failure(name, f"existence check failed: {describe(exc)}")
                 counts["failed"] += 1
                 continue
 
@@ -902,8 +953,8 @@ def main():
                 print(f"  exists after all; skipping (no changes)")
                 counts["skipped"] += 1
                 continue
-            except GitHubAPIError as exc:
-                record_failure(name, f"create failed: {exc}")
+            except Exception as exc:
+                record_failure(name, f"create failed: {describe(exc)}")
                 counts["failed"] += 1
                 continue
 
@@ -926,8 +977,8 @@ def main():
                 save()
                 counts["created"] += 1
                 print(f"  done: {entry['html_url']}")
-            except GitHubAPIError as exc:
-                record_failure(name, str(exc))
+            except Exception as exc:
+                record_failure(name, describe(exc))
                 counts["failed"] += 1
 
             time.sleep(args.repo_interval)
